@@ -11,3 +11,4 @@ build/android/overlay.json
 build/android/gen/
 # Caché local de herramientas de diseño
 .impeccable/
+build/linux/nfpm/generated/

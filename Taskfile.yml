@@ -29,6 +29,21 @@ tasks:
     cmds:
       - task: "{{.GOOS}}:package"
 
+  package:rpm:
+    summary: Genera el RPM para Fedora a partir de bin/soundcore (uso - wails3 task package:rpm VERSION=0.2.0)
+    preconditions:
+      - sh: test -x bin/soundcore
+        msg: "Falta bin/soundcore: ejecuta primero 'wails3 task build'"
+    vars:
+      VERSION: '{{.VERSION | default "0.0.0"}}'
+    cmds:
+      - mkdir -p build/linux/nfpm/generated
+      - sed "s|@BIN@|/usr/bin/soundcore-q30|" build/linux/local.q30control.SoundcoreQ30.desktop > build/linux/nfpm/generated/local.q30control.SoundcoreQ30.desktop
+      - wails3 tool package -name soundcore-q30 -format rpm -config ./build/linux/nfpm/nfpm.yaml -out bin
+    env:
+      VERSION: '{{trimPrefix "v" .VERSION}}'
+      GOARCH: amd64
+
   run:
     summary: Runs the application
     cmds:
