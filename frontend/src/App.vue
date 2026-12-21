@@ -175,6 +175,7 @@ function setAutoOffIndex(ev: Event) {
             <dt>Conexión múltiple</dt><dd>{{ st.dualConnections ? 'Activada' : 'Desactivada' }}</dd>
           </div>
           <div><dt>Dirección</dt><dd class="mono">{{ snap.address }}</dd></div>
+          <div><dt>Versión de la app</dt><dd>{{ catalog.appVersion }}</dd></div>
         </dl>
       </aside>
 

@@ -9,6 +9,7 @@ import * as q30$0 from "./internal/q30/models.js";
  * Catalog son los valores fijos que la interfaz necesita para dibujar controles.
  */
 export interface Catalog {
+    "appVersion": string;
     "presets": q30$0.Preset[] | null;
     "bandHz": number[] | null;
     "customPresetId": number;

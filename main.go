@@ -9,6 +9,9 @@ import (
 
 const appID = "local.q30control.SoundcoreQ30"
 
+// version se reemplaza al compilar: -ldflags "-X main.version=v1.2.3"
+var version = "dev"
+
 //go:embed all:frontend/dist
 var assets embed.FS
 

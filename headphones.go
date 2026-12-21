@@ -31,6 +31,7 @@ type Snapshot struct {
 
 // Catalog son los valores fijos que la interfaz necesita para dibujar controles.
 type Catalog struct {
+	AppVersion          string       `json:"appVersion"`
 	Presets             []q30.Preset `json:"presets"`
 	BandHz              []int        `json:"bandHz"`
 	CustomPresetID      int          `json:"customPresetId"`
@@ -67,6 +68,7 @@ func (h *HeadphonesService) ServiceShutdown() error {
 // Catalog devuelve presets, bandas y opciones de apagado.
 func (h *HeadphonesService) Catalog() Catalog {
 	return Catalog{
+		AppVersion:          version,
 		Presets:             q30.Presets,
 		BandHz:              q30.BandHz[:],
 		CustomPresetID:      q30.CustomEqualizerID,
