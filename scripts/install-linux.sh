@@ -2,6 +2,7 @@
 # Instala Soundcore Q30 para el usuario actual (sin sudo).
 #   scripts/install-linux.sh             compila e instala
 #   scripts/install-linux.sh --no-build  instala el binario existente en bin/
+#   (desde el .tar.gz de un release basta con ./scripts/install-linux.sh)
 #   scripts/install-linux.sh --uninstall desinstala
 set -euo pipefail
 
@@ -26,7 +27,8 @@ if [[ "${1:-}" == "--uninstall" ]]; then
   exit 0
 fi
 
-if [[ "${1:-}" != "--no-build" ]]; then
+# En el paquete de un release no hay código fuente: se instala el binario incluido.
+if [[ "${1:-}" != "--no-build" && -f "$ROOT/go.mod" ]]; then
   (cd "$ROOT" && wails3 task build)
 fi
 

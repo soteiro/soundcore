@@ -1,0 +1,111 @@
+name: release
+
+# En cada push a main, release-please mantiene abierto un PR de release con el
+# CHANGELOG y la próxima versión. Al mergear ese PR se crea el tag y el release,
+# y el job "build" compila la app y sube el paquete al release.
+#
+# Para volver a compilar un release existente: Actions → release → Run workflow
+# e indica el tag (p. ej. v0.1.0).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag existente a recompilar (p. ej. v0.1.0)
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    needs: release-please
+    # Corre tras un release nuevo, o a mano con un tag.
+    if: >-
+      !failure() && !cancelled() && (
+        needs.release-please.outputs.release_created == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Dependencias del sistema (GTK 4 + WebKitGTK 6)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar Wails CLI (misma versión que go.mod)
+        run: |
+          WAILS_VERSION=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+
+      - name: Tests del protocolo
+        run: go test ./internal/...
+
+      - name: Compilar frontend y app
+        run: wails3 task build
+
+      - name: Recompilar con la versión incrustada
+        run: |
+          go build -tags production -trimpath -buildvcs=false \
+            -ldflags="-w -s -X main.version=${TAG}" -o bin/soundcore .
+
+      - name: Empaquetar
+        id: package
+        run: |
+          NAME="soundcore-q30-${TAG}-linux-amd64"
+          mkdir -p "dist/${NAME}"
+          for f in bin/soundcore build/appicon.png build/linux/icon.svg \
+                   build/linux/local.q30control.SoundcoreQ30.desktop \
+                   scripts/install-linux.sh README.md; do
+            install -D "$f" "dist/${NAME}/$f"
+          done
+          tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+          (cd dist && sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256")
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Subir al release
+        run: |
+          gh release upload "${TAG}" \
+            "dist/${{ steps.package.outputs.name }}.tar.gz" \
+            "dist/${{ steps.package.outputs.name }}.tar.gz.sha256" \
+            --clobber

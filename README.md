@@ -38,6 +38,32 @@ Al abrir la app se conecta sola a los primeros Soundcore que encuentre.
 > conectados al celular, la app no recibe respuesta: desconéctalos del celular
 > (o cierra la app Soundcore allí) y vuelve a intentar.
 
+## Releases
+
+Los releases se generan con [release-please](https://github.com/googleapis/release-please)
+a partir de los mensajes de commit, que deben seguir
+[Conventional Commits](https://www.conventionalcommits.org/es/):
+
+- `feat: …` → versión menor (nueva funcionalidad)
+- `fix: …` → versión de parche (corrección)
+- `feat!: …` o `BREAKING CHANGE:` en el cuerpo → cambio incompatible
+- `docs:`, `ci:`, `chore:`, `refactor:` → no generan release
+
+En cada push a `main`, el workflow `release` mantiene abierto un PR con el
+`CHANGELOG.md` y la próxima versión. Al mergearlo se crea el tag, el release de
+GitHub y se adjunta `soundcore-q30-vX.Y.Z-linux-amd64.tar.gz` (con su `.sha256`).
+
+Para instalar desde un release:
+
+```bash
+tar xzf soundcore-q30-vX.Y.Z-linux-amd64.tar.gz
+cd soundcore-q30-vX.Y.Z-linux-amd64
+./scripts/install-linux.sh
+```
+
+Para recompilar los binarios de un release existente: Actions → release →
+Run workflow, indicando el tag.
+
 ## Cómo funciona
 
 El control va por un canal RFCOMM (Serial Port Profile) con un protocolo binario propio de

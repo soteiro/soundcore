@@ -9,3 +9,5 @@ build/ios/xcode/overlay.json
 build/ios/xcode/gen/
 build/android/overlay.json
 build/android/gen/
+# Caché local de herramientas de diseño
+.impeccable/
