@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Soundcore Q30
+GenericName=Control de audífonos
+Comment=Estado, cancelación de ruido y ecualizador de los Soundcore Life Q30
+Exec=@BIN@
+Icon=local.q30control.SoundcoreQ30
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=soundcore;q30;audífonos;auriculares;bluetooth;ecualizador;anc;cancelación;
+StartupNotify=true
+StartupWMClass=local.q30control.SoundcoreQ30
