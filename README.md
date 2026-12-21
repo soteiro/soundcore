@@ -19,7 +19,23 @@ wails3 task build      # genera bin/soundcore
 wails3 task dev        # modo desarrollo con recarga en caliente
 ```
 
-### Instalar en el menú de aplicaciones
+### Instalar en Fedora (recomendado)
+
+Cada release incluye un paquete RPM. Descárgalo desde
+[Releases](https://github.com/soteiro/soundcore/releases) e instálalo:
+
+```bash
+sudo dnf install ./soundcore-q30-vX.Y.Z-x86_64.rpm
+```
+
+Queda en `/usr/bin/soundcore-q30` y en el menú de aplicaciones como «Soundcore Q30».
+Si antes la instalaste con el script, quítala primero con
+`scripts/install-linux.sh --uninstall` para no tener dos copias.
+
+Para generar el RPM en local: `wails3 task build && wails3 task package:rpm VERSION=0.2.0`
+(queda en `bin/soundcore-q30.rpm`).
+
+### Instalar en el menú de aplicaciones (sin sudo)
 
 ```bash
 scripts/install-linux.sh              # compila e instala en ~/.local (sin sudo)
@@ -38,6 +54,20 @@ Al abrir la app se conecta sola a los primeros Soundcore que encuentre.
 > conectados al celular, la app no recibe respuesta: desconéctalos del celular
 > (o cierra la app Soundcore allí) y vuelve a intentar.
 
+## Actualizaciones
+
+La app busca una versión nueva en los releases de GitHub al iniciar (y cada 12 horas),
+o cuando pulsas «Buscar actualizaciones». Si hay una, muestra un aviso con las novedades
+y la instala según cómo se instaló la app:
+
+| Instalación | Cómo se actualiza |
+|---|---|
+| RPM (`/usr/bin`) | Descarga el `.rpm`, verifica su SHA-256 y lo instala con `pkexec dnf`, que pide la contraseña en el diálogo del sistema. |
+| Script (`~/.local/bin`) | Descarga el `.tar.gz`, verifica su SHA-256 y reemplaza el binario, sin pedir contraseña. |
+| Compilación de desarrollo | Solo avisa y ofrece abrir el release en GitHub. |
+
+Al terminar, «Reiniciar ahora» cierra la conexión con los audífonos y abre la versión nueva.
+
 ## Releases
 
 Los releases se generan con [release-please](https://github.com/googleapis/release-please)
@@ -51,7 +81,8 @@ a partir de los mensajes de commit, que deben seguir
 
 En cada push a `main`, el workflow `release` mantiene abierto un PR con el
 `CHANGELOG.md` y la próxima versión. Al mergearlo se crea el tag, el release de
-GitHub y se adjunta `soundcore-q30-vX.Y.Z-linux-amd64.tar.gz` (con su `.sha256`).
+GitHub y se adjuntan `soundcore-q30-vX.Y.Z-x86_64.rpm` y
+`soundcore-q30-vX.Y.Z-linux-amd64.tar.gz`, cada uno con su `.sha256`.
 
 Para instalar desde un release:
 
@@ -74,7 +105,9 @@ entrega el socket ya conectado. El audio no se interrumpe.
 - `internal/q30/state.go`: decodificación del estado y comandos de escritura.
 - `internal/q30/bluez.go`: búsqueda de dispositivos y apertura del canal RFCOMM.
 - `internal/q30/device.go`: sesión: lectura continua, confirmaciones y notificaciones.
+- `internal/updater`: consulta de releases, descarga verificada e instalación.
 - `headphones.go`: servicio Wails que se expone al frontend.
+- `updates.go`: servicio Wails de actualizaciones.
 - `frontend/src`: interfaz Vue.
 
 El protocolo se documentó a partir del proyecto open source

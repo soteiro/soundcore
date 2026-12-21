@@ -34,3 +34,27 @@ export interface Snapshot {
     "state": q30$0.State | null;
     "error": string;
 }
+
+/**
+ * UpdateState es lo que la interfaz muestra sobre las actualizaciones.
+ */
+export interface UpdateState {
+    "status": string;
+    "current": string;
+    "latest": string;
+    "notes": string;
+    "url": string;
+
+    /**
+     * rpm, local o manual
+     */
+    "method": string;
+    "progress": number;
+    "error": string;
+    "checkedAt": string;
+
+    /**
+     * compilación de desarrollo: no se instala nada
+     */
+    "dev": boolean;
+}

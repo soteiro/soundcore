@@ -13,6 +13,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "headphones:state": main$0.Snapshot;
+            "update:state": main$0.UpdateState;
         }
     }
 }
