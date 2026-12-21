@@ -121,3 +121,7 @@ Q30_DEBUG=1 go run ./cmd/q30cli status   # estado, con log de paquetes
 Q30_DEBUG=1 ./bin/soundcore              # la app, con log de paquetes
 go test ./internal/q30/                  # tests del protocolo
 ```
+
+## Licencia
+
+[MIT](LICENSE).

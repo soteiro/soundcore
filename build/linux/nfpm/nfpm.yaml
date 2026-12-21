@@ -15,7 +15,7 @@ description: |
   cancelación de ruido, ecualizador y apagado automático.
 vendor: "soteiro"
 homepage: "https://github.com/soteiro/soundcore"
-license: "LicenseRef-NotSpecified"
+license: "MIT"
 
 contents:
   - src: "./bin/soundcore"
@@ -28,6 +28,9 @@ contents:
     dst: "/usr/share/icons/hicolor/scalable/apps/local.q30control.SoundcoreQ30.svg"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/256x256/apps/local.q30control.SoundcoreQ30.png"
+  - src: "./LICENSE"
+    dst: "/usr/share/licenses/soundcore-q30/LICENSE"
+    type: license
 
 overrides:
   rpm:

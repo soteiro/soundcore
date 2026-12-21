@@ -97,7 +97,7 @@ jobs:
           mkdir -p "dist/${NAME}"
           for f in bin/soundcore build/appicon.png build/linux/icon.svg \
                    build/linux/local.q30control.SoundcoreQ30.desktop \
-                   scripts/install-linux.sh README.md; do
+                   scripts/install-linux.sh README.md LICENSE; do
             install -D "$f" "dist/${NAME}/$f"
           done
           tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
