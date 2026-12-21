@@ -2,7 +2,8 @@ name: release
 
 # En cada push a main, release-please mantiene abierto un PR de release con el
 # CHANGELOG y la próxima versión. Al mergear ese PR se crea el tag y el release,
-# y el job "build" compila la app y sube el paquete al release.
+# y el job "build" compila la app y sube al release el .tar.gz y el .rpm (Fedora),
+# cada uno con su .sha256. La app usa esos nombres para actualizarse sola.
 #
 # Para volver a compilar un release existente: Actions → release → Run workflow
 # e indica el tag (p. ej. v0.1.0).
@@ -96,16 +97,27 @@ jobs:
           mkdir -p "dist/${NAME}"
           for f in bin/soundcore build/appicon.png build/linux/icon.svg \
                    build/linux/local.q30control.SoundcoreQ30.desktop \
-                   scripts/install-linux.sh README.md; do
+                   scripts/install-linux.sh README.md LICENSE; do
             install -D "$f" "dist/${NAME}/$f"
           done
           tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
           (cd dist && sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256")
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
+      - name: Paquete RPM (Fedora)
+        id: rpm
+        run: |
+          wails3 task package:rpm VERSION="${TAG}"
+          RPM="soundcore-q30-${TAG}-x86_64.rpm"
+          mv bin/soundcore-q30.rpm "dist/${RPM}"
+          (cd dist && sha256sum "${RPM}" > "${RPM}.sha256")
+          echo "name=${RPM}" >> "$GITHUB_OUTPUT"
+
       - name: Subir al release
         run: |
           gh release upload "${TAG}" \
             "dist/${{ steps.package.outputs.name }}.tar.gz" \
             "dist/${{ steps.package.outputs.name }}.tar.gz.sha256" \
+            "dist/${{ steps.rpm.outputs.name }}" \
+            "dist/${{ steps.rpm.outputs.name }}.sha256" \
             --clobber

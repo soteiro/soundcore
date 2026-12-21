@@ -16,11 +16,13 @@ var version = "dev"
 var assets embed.FS
 
 func main() {
+	headphones := &HeadphonesService{}
 	app := application.New(application.Options{
 		Name:        "Soundcore Q30",
 		Description: "Estado y configuración de audífonos Soundcore Life Q30",
 		Services: []application.Service{
-			application.NewService(&HeadphonesService{}),
+			application.NewService(headphones),
+			application.NewService(NewUpdateService(headphones)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

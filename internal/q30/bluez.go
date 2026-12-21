@@ -220,6 +220,10 @@ func Dial(ctx context.Context, address string) (*RFCOMMLink, error) {
 		"AutoConnect": dbus.MakeVariant(false),
 	}
 	if err := mgr.CallWithContext(ctx, ifaceProfileMgr+".RegisterProfile", 0, path, uuid, opts).Err; err != nil {
+		if dbusErr, ok := errors.AsType[dbus.Error](err); ok && dbusErr.Name == "org.bluez.Error.AlreadyExists" {
+			return nil, errors.New("otra ventana de Soundcore Q30 (u otra app de control) ya está " +
+				"usando los audífonos; ciérrala e intenta de nuevo")
+		}
 		return nil, fmt.Errorf("no se pudo registrar el perfil RFCOMM: %w", err)
 	}
 	defer func() {

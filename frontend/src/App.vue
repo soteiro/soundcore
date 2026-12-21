@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Events } from '@wailsio/runtime'
-import { HeadphonesService as Svc } from '../bindings/soundcore'
-import type { Catalog, Snapshot } from '../bindings/soundcore/models'
+import { HeadphonesService as Svc, UpdateService } from '../bindings/soundcore'
+import type { Catalog, Snapshot, UpdateState } from '../bindings/soundcore/models'
 import type { BluetoothDevice } from '../bindings/soundcore/internal/q30/models'
 import EqualizerPanel from './components/EqualizerPanel.vue'
 import HeadphonesArt from './components/HeadphonesArt.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 
 const snap = ref<Snapshot>({
   connected: false,
@@ -22,6 +23,8 @@ const scanning = ref(false)
 const toast = ref('')
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 let offState: (() => void) | undefined
+let offUpdate: (() => void) | undefined
+const update = ref<UpdateState | null>(null)
 
 const st = computed(() => snap.value.state)
 
@@ -69,6 +72,8 @@ onMounted(async () => {
     snap.value = ev.data as Snapshot
     if (!snap.value.connected && !snap.value.connecting) refreshDevices()
   })
+  offUpdate = Events.On('update:state', (ev) => (update.value = ev.data as UpdateState))
+  update.value = await UpdateService.State()
   catalog.value = await Svc.Catalog()
   snap.value = await Svc.Status()
   if (snap.value.connected) return
@@ -77,7 +82,10 @@ onMounted(async () => {
   const auto = devices.value.find((d) => d.supported && d.connected)
   if (auto) connect(auto)
 })
-onUnmounted(() => offState?.())
+onUnmounted(() => {
+  offState?.()
+  offUpdate?.()
+})
 
 // ---- Estado derivado ----
 
@@ -122,6 +130,31 @@ const modeLabel = computed(() => {
 const otherDevices = computed(() => devices.value.filter((d) => !d.supported))
 const soundcoreDevices = computed(() => devices.value.filter((d) => d.supported))
 
+// ---- Actualizaciones ----
+
+const updateText = computed(() => {
+  const u = update.value
+  if (!u) return ''
+  switch (u.status) {
+    case 'checking':
+      return 'Buscando…'
+    case 'uptodate':
+      return u.dev ? `Último release: ${u.latest}` : 'Estás al día'
+    case 'available':
+      return u.dev ? `Último release: ${u.latest}` : `${u.latest} disponible`
+    case 'downloading':
+    case 'installing':
+      return 'Actualizando…'
+    case 'installed':
+      return 'Lista para reiniciar'
+    case 'error':
+      return u.error
+  }
+  return ''
+})
+const checkingUpdates = computed(() => update.value?.status === 'checking')
+const checkUpdates = () => run(() => UpdateService.Check())
+
 // ---- Acciones ----
 
 const setAmbient = (id: number) => run(() => Svc.SetAmbientMode(id))
@@ -154,6 +187,8 @@ function setAutoOffIndex(ev: Event) {
       </div>
     </header>
 
+    <UpdateBanner v-if="update" :update="update" @error="showError" />
+
     <!-- Conectado -->
     <main v-if="snap.connected && st && catalog" class="grid">
       <aside class="card device">
@@ -177,6 +212,11 @@ function setAutoOffIndex(ev: Event) {
           <div><dt>Dirección</dt><dd class="mono">{{ snap.address }}</dd></div>
           <div><dt>Versión de la app</dt><dd>{{ catalog.appVersion }}</dd></div>
         </dl>
+
+        <div class="app-update">
+          <button class="ghost" :disabled="checkingUpdates" @click="checkUpdates">Buscar actualizaciones</button>
+          <span v-if="updateText" :class="{ err: update?.status === 'error' }">{{ updateText }}</span>
+        </div>
       </aside>
 
       <div class="controls">
@@ -289,6 +329,11 @@ function setAutoOffIndex(ev: Event) {
           </button>
         </template>
       </div>
+      <footer v-if="catalog" class="version-foot">
+        <span>Versión {{ catalog.appVersion }}</span>
+        <button class="link" :disabled="checkingUpdates" @click="checkUpdates">Buscar actualizaciones</button>
+        <span v-if="updateText" :class="{ err: update?.status === 'error' }">{{ updateText }}</span>
+      </footer>
     </main>
 
     <Transition name="toast">
@@ -388,6 +433,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .info dt { color: var(--muted); }
 .info dd { margin: 0; text-align: right; user-select: text; -webkit-user-select: text; }
 
+.app-update { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.app-update .err, .version-foot .err { color: #ffb3b3; }
+
 /* Modo de sonido */
 .segmented {
   margin-top: 16px;
@@ -456,7 +504,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .switch.on span { transform: translateX(18px); background: #04121c; }
 
 /* Pantalla de conexión */
-.connect { flex: 1; overflow: auto; display: grid; place-items: center; padding: 24px; }
+.connect { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 24px; }
+.connect-box { margin: auto 0; }
+.version-foot { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--faint); padding-top: 18px; }
+.version-foot button.link { background: none; border: 0; padding: 4px 6px; color: var(--muted); border-radius: 6px; }
+.version-foot button.link:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .connect-box {
   width: min(460px, 100%);
   display: flex;
